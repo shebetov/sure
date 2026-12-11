@@ -19,6 +19,9 @@ class PagesController < ApplicationController
     "outflows_donut"     => { col_span: "single", grow: false, min_height: 0 },
     "investment_summary" => { col_span: "single", grow: false, min_height: 0, width_toggle: true },
     "net_worth_chart"    => { col_span: "single", grow: true,  min_height: 208, width_toggle: true },
+    "net_worth_chart_alt" => { col_span: "single", grow: true,  min_height: 208, width_toggle: true },
+    "investments_full"   => { col_span: "full",   grow: false, min_height: 0, width_toggle: true },
+    "currency_breakdown" => { col_span: "single", grow: false, min_height: 0, width_toggle: true },
     "balance_sheet"      => { col_span: "single", grow: false, min_height: 0, width_toggle: true }
   }.freeze
 
@@ -226,6 +229,16 @@ class PagesController < ApplicationController
           collapsible: true
         },
         {
+          key: "net_worth_chart_alt",
+          title: "pages.dashboard.net_worth_chart_alt.title",
+          title_args: { currency: alt_net_worth_currency },
+          partial: "pages/dashboard/net_worth_chart",
+          layout: section_layout("net_worth_chart_alt"),
+          locals: { balance_sheet: @balance_sheet, period: @period, currency: alt_net_worth_currency },
+          visible: @accounts.any? && alt_net_worth_currency.present? && alt_net_worth_currency != Current.family.currency,
+          collapsible: true
+        },
+        {
           key: "balance_sheet",
           title: "pages.dashboard.balance_sheet.title",
           partial: "pages/dashboard/balance_sheet",
@@ -257,6 +270,10 @@ class PagesController < ApplicationController
       end
 
       ordered_sections
+    end
+
+    def alt_net_worth_currency
+      Rails.configuration.x.net_worth_alt_currency
     end
 
     # Resolves a section's layout guardrails, applying the user's height preset

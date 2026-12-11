@@ -1,0 +1,6 @@
+---
+en:
+  pages:
+    dashboard:
+      net_worth_chart_alt:
+        title: Net Worth (%{currency})

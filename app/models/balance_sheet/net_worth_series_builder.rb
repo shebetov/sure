@@ -4,12 +4,14 @@ class BalanceSheet::NetWorthSeriesBuilder
     @user = user
   end
 
-  def net_worth_series(period: Period.last_30_days)
-    Rails.cache.fetch(cache_key(period)) do
+  def net_worth_series(period: Period.last_30_days, currency: nil)
+    currency ||= family.currency
+
+    Rails.cache.fetch(cache_key(period, currency)) do
       builder = Balance::ChartSeriesBuilder.new(
         account_ids: historical_account_ids,
         account_active_until_dates: disabled_account_active_until_dates,
-        currency: family.currency,
+        currency: currency,
         period: period,
         favorable_direction: "up"
       )
@@ -42,14 +44,15 @@ class BalanceSheet::NetWorthSeriesBuilder
       @historical_account_scope ||= BalanceSheet::HistoricalAccountScope.new(family, user: user)
     end
 
-    def cache_key(period)
+    def cache_key(period, currency)
       shares_version = user ? AccountShare.where(user: user).maximum(:updated_at)&.to_i : nil
       key = [
         "balance_sheet_net_worth_series_historical",
         user&.id,
         shares_version,
         period.start_date,
-        period.end_date
+        period.end_date,
+        currency
       ].compact.join("_")
 
       family.build_cache_key(

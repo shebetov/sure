@@ -115,6 +115,20 @@ class MarketDataImporter
         pair_dates[key] = [ pair_dates[key], chosen_date ].compact.min
       end
 
+      # 3. ALT NET WORTH CURRENCY PAIRS – every account currency against
+      # config.x.net_worth_alt_currency, from that currency's oldest entry date.
+      # Includes accounts already in the family currency, which step 2 skips.
+      if (alt_currency = Rails.configuration.x.net_worth_alt_currency)
+        Account.where.not(currency: alt_currency)
+               .left_joins(:entries)
+               .group("accounts.currency")
+               .minimum("entries.date")
+               .each do |source, earliest_entry_date|
+          key = [ source, alt_currency ]
+          pair_dates[key] = [ pair_dates[key], earliest_entry_date, default_start_date ].compact.min
+        end
+      end
+
       # Convert to array of hashes for ease of use
       pair_dates.map do |(source, target), date|
         { source: source, target: target, start_date: date }

@@ -38,8 +38,8 @@ class BalanceSheet
     assets.total - liabilities.total
   end
 
-  def net_worth_series(period: Period.last_30_days)
-    net_worth_series_builder.net_worth_series(period: period)
+  def net_worth_series(period: Period.last_30_days, currency: nil)
+    net_worth_series_builder.net_worth_series(period: period, currency: currency)
   end
 
   def currency

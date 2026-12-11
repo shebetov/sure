@@ -1,7 +1,7 @@
-<%# locals: (balance_sheet:, period:, **args) %>
+<%# locals: (balance_sheet:, period:, currency: nil, **args) %>
 
-<div id="net-worth-chart">
-  <% series = balance_sheet.net_worth_series(period: period) %>
+<div id="net-worth-chart<%= "-#{currency.downcase}" if currency %>">
+  <% series = balance_sheet.net_worth_series(period: period, currency: currency) %>
   <div class="flex justify-between gap-4 px-4">
     <div class="space-y-2">
       <% if series.trend.present? %>
@@ -17,7 +17,7 @@
 
   <% if series.any? %>
     <div
-    id="netWorthChart"
+    id="netWorthChart<%= currency %>"
     class="w-full min-h-52 privacy-sensitive"
     style="height: var(--dash-widget-h, 13rem);"
     data-controller="time-series-chart"

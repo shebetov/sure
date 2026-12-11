@@ -97,6 +97,28 @@ class BalanceSheetTest < ActiveSupport::TestCase
     assert_equal BalanceSheet.new(@family).net_worth, values_by_date.fetch(period.end_date).value.amount
   end
 
+  test "net worth series converts into a requested currency at each day's rate" do
+    period = Period.custom(start_date: Date.current - 1.day, end_date: Date.current)
+    usd_account = create_account(balance: 200, accountable: Depository.new)
+    pln_account = create_account(balance: 100, currency: "PLN", accountable: Depository.new)
+
+    create_balance(account: usd_account, date: period.start_date, balance: 100)
+    create_balance(account: usd_account, date: period.end_date, balance: 200)
+    create_balance(account: pln_account, date: period.start_date, balance: 100)
+    create_balance(account: pln_account, date: period.end_date, balance: 100)
+
+    ExchangeRate.where(from_currency: "USD", to_currency: "PLN").delete_all
+    ExchangeRate.create!(from_currency: "USD", to_currency: "PLN", date: period.start_date, rate: 4)
+    ExchangeRate.create!(from_currency: "USD", to_currency: "PLN", date: period.end_date, rate: 3)
+
+    series = BalanceSheet.new(@family).net_worth_series(period: period, currency: "PLN")
+    values_by_date = series.values.index_by(&:date)
+
+    assert_equal "PLN", series.values.last.value.currency.iso_code
+    assert_equal 100 * 4 + 100, values_by_date.fetch(period.start_date).value.amount
+    assert_equal 200 * 3 + 100, values_by_date.fetch(period.end_date).value.amount
+  end
+
   test "historical account scope respects shared-account finance settings" do
     member = users(:new_email)
     included_account = create_account(balance: 0, accountable: Depository.new)

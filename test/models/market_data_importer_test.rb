@@ -95,6 +95,24 @@ class MarketDataImporterTest < ActiveSupport::TestCase
     MarketDataImporter.new(mode: :snapshot).import_exchange_rates
   end
 
+  test "syncs every account currency against the alt net worth currency when configured" do
+    family = Family.create!(name: "Smith", currency: "USD")
+    family.accounts.create!(name: "Chequing", currency: "CAD", balance: 100, accountable: Depository.new)
+    family.accounts.create!(name: "Savings", currency: "USD", balance: 100, accountable: Depository.new)
+    family.accounts.create!(name: "Konto", currency: "PLN", balance: 100, accountable: Depository.new)
+
+    [ %w[CAD USD], %w[PLN USD], %w[CAD PLN], %w[USD PLN] ].each do |from, to|
+      @provider.expects(:fetch_exchange_rates)
+               .with(from: from, to: to, start_date: anything, end_date: anything)
+               .once
+               .returns(provider_success_response([]))
+    end
+
+    with_alt_net_worth_currency("PLN") do
+      MarketDataImporter.new(mode: :snapshot).import_exchange_rates
+    end
+  end
+
   test "syncs security prices" do
     security = Security.create!(ticker: "AAPL", exchange_operating_mic: "XNAS")
 
@@ -124,4 +142,13 @@ class MarketDataImporterTest < ActiveSupport::TestCase
 
     assert_equal 1, Security::Price.where(security: security, date: SNAPSHOT_START_DATE).count
   end
+
+  private
+    def with_alt_net_worth_currency(currency)
+      previous = Rails.configuration.x.net_worth_alt_currency
+      Rails.configuration.x.net_worth_alt_currency = currency
+      yield
+    ensure
+      Rails.configuration.x.net_worth_alt_currency = previous
+    end
 end
